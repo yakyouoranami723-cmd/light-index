@@ -2,183 +2,152 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-width=1.0">
-    <title>ライト管理者ダッシュボード</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
-</head>
-<body class="bg-gray-100 font-sans h-screen flex">
-
-    <!-- サイドバー -->
-    <aside class="w-64 bg-gray-900 text-white flex flex-col">
-        <div class="p-6">
-            <h1 class="text-2xl font-bold tracking-wider">Admin Panel</h1>
-            <p class="text-gray-400 text-sm mt-1">Light AI System</p>
-        </div>
-        <nav class="flex-1 p-4 space-y-2">
-            <a href="#" class="block px-4 py-2 bg-gray-800 rounded hover:bg-gray-700 transition">📝 ルール設定・履歴</a>
-            <a href="#logs" class="block px-4 py-2 hover:bg-gray-700 rounded transition">💬 会話ログ監視</a>
-        </nav>
-    </aside>
-
-    <!-- メインコンテンツ -->
-    <main class="flex-1 overflow-y-auto p-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ライト OS - 管理者ダッシュボード</title>
+    <style>
+        body { background-color: #1a1a24; color: #eee; font-family: sans-serif; margin: 0; padding: 0; display: flex; height: 100vh; }
+        .sidebar { width: 220px; background-color: #0b0c10; padding: 20px; display: flex; flex-direction: column; gap: 10px; border-right: 1px solid #ff7eb3; }
+        .sidebar h2 { color: #ff7eb3; font-size: 16px; text-align: center; margin-bottom: 30px; }
+        .nav-btn { background: none; border: 1px solid #88c0d0; color: #88c0d0; padding: 10px; border-radius: 8px; cursor: pointer; transition: 0.2s; text-align: left; }
+        .nav-btn:hover, .nav-btn.active { background: #88c0d0; color: #000; font-weight: bold; }
         
-        <!-- ダッシュボード統計 -->
-        <div class="grid grid-cols-2 gap-6 mb-8">
-            <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-                <h3 class="text-gray-500 text-sm font-medium">総会話数</h3>
-                <p id="total-chats" class="text-3xl font-bold text-gray-800 mt-2">0</p>
-            </div>
-            <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-                <h3 class="text-gray-500 text-sm font-medium">システム状態</h3>
-                <p class="text-xl font-bold text-green-600 mt-2 flex items-center gap-2">
-                    <span class="w-3 h-3 bg-green-500 rounded-full animate-pulse"></span> 正常稼働中
-                </p>
-            </div>
+        .content { flex-grow: 1; padding: 30px; overflow-y: auto; }
+        .section { display: none; }
+        .section.active { display: block; }
+        
+        h1 { font-size: 20px; border-bottom: 2px solid #ff7eb3; padding-bottom: 10px; margin-top: 0; }
+        
+        /* ルール設定用 */
+        textarea { width: 100%; padding: 15px; border-radius: 8px; background: #333; color: white; border: 1px solid #555; font-family: inherit; margin-bottom: 10px; box-sizing: border-box; }
+        .save-btn { background: #ff7eb3; color: #000; font-weight: bold; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; width: 100%; }
+        .history-list { list-style: none; padding: 0; margin-top: 20px; }
+        .history-item { background: rgba(255,255,255,0.05); padding: 10px; margin-bottom: 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #4facfe; font-size: 13px; }
+        .restore-btn { background: #4facfe; color: #000; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+
+        /* チャット履歴用 */
+        .log-box { background: rgba(0,0,0,0.3); border-radius: 8px; padding: 15px; max-height: 600px; overflow-y: auto; font-size: 14px; line-height: 1.6; }
+        .log-item { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .log-time { font-size: 11px; color: #888; margin-right: 10px; }
+        .log-user { color: #a3be8c; font-weight: bold; }
+        .log-ai { color: #b48ead; font-weight: bold; }
+        .log-img-badge { background: #eacb3b; color: #000; font-size: 10px; padding: 2px 5px; border-radius: 3px; margin-left: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>✨ 管理者メニュー</h2>
+        <button class="nav-btn active" id="btn-prompt">📝 全体ルール設定</button>
+        <button class="nav-btn" id="btn-history">💬 トーク履歴閲覧</button>
+    </div>
+
+    <div class="content">
+        <!-- システムルール設定セクション -->
+        <div id="sec-prompt" class="section active">
+            <h1>システムルール（プロンプト）設定</h1>
+            <p style="font-size: 13px; color: #ccc;">生徒全員のライトに即時反映される性格やルールを編集します。</p>
+            <textarea id="prompt-input" rows="6" placeholder="あなたはライトです..."></textarea>
+            <button id="save-prompt-btn" class="save-btn">☁️ ルールを保存・全体更新</button>
+
+            <h2 style="font-size: 16px; margin-top: 30px; color: #88c0d0;">📜 ルールの更新履歴</h2>
+            <ul class="history-list" id="prompt-history-list">
+                <li>履歴を読み込み中...</li>
+            </ul>
         </div>
 
-        <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
-            <!-- ルール編集エリア -->
-            <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-                <h2 class="text-xl font-bold text-gray-800 mb-4">🤖 ライトの全体ルール（プロンプト）</h2>
-                <textarea id="prompt-input" rows="8" class="w-full border border-gray-300 rounded p-3 focus:outline-none focus:border-blue-500" placeholder="ここにAIのルールや性格を入力..."></textarea>
-                <div class="flex justify-end gap-3 mt-4">
-                    <input type="text" id="version-note" placeholder="変更のメモ (例: 文化祭仕様)" class="border border-gray-300 rounded px-3 py-2 text-sm flex-1">
-                    <button id="save-prompt-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition">設定を更新</button>
-                </div>
-            </div>
-
-            <!-- ルール履歴エリア -->
-            <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-                <h2 class="text-xl font-bold text-gray-800 mb-4">🕒 ルールの変更履歴</h2>
-                <div class="h-64 overflow-y-auto border border-gray-200 rounded">
-                    <ul id="history-list" class="divide-y divide-gray-200">
-                        <!-- 履歴がここに入る -->
-                    </ul>
-                </div>
+        <!-- チャット履歴セクション -->
+        <div id="sec-history" class="section">
+            <h1>トーク履歴（リアルタイム）</h1>
+            <p style="font-size: 13px; color: #ccc;">部員がライトとどのような会話をしたか確認できます。</p>
+            <div class="log-box" id="log-container">
+                履歴を読み込み中...
             </div>
         </div>
+    </div>
 
-        <!-- 会話ログ監視エリア -->
-        <div id="logs" class="mt-8 bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-            <h2 class="text-xl font-bold text-gray-800 mb-4">💬 リアルタイム会話ログ</h2>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-gray-100 text-gray-600 text-sm border-b border-gray-300">
-                            <th class="p-3">日時</th>
-                            <th class="p-3">ユーザーの質問</th>
-                            <th class="p-3">ライトの回答</th>
-                        </tr>
-                    </thead>
-                    <tbody id="chat-logs-table" class="text-sm divide-y divide-gray-200">
-                        <!-- ログがここに入る -->
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </main>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, getDoc, setDoc, collection, addDoc, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-    <script>
-        // --- 1. 設定情報 (index.htmlと同じものを入力) ---
         const firebaseConfig = {
-            apiKey: "YOUR_FIREBASE_API_KEY",
-            authDomain: "YOUR_PROJECT.firebaseapp.com",
-            projectId: "YOUR_PROJECT_ID",
-            storageBucket: "YOUR_PROJECT.appspot.com",
-            messagingSenderId: "YOUR_SENDER_ID",
-            appId: "YOUR_APP_ID"
+            apiKey: "AIzaSyChocv7osIDAf9z4b1cVcab74b15Xzoudo",
+            authDomain: "light-65413.firebaseapp.com",
+            projectId: "light-65413"
         };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
 
-        // --- 2. 初期化 ---
-        firebase.initializeApp(firebaseConfig);
-        const db = firebase.firestore();
+        // --- タブ切り替え ---
+        document.getElementById('btn-prompt').addEventListener('click', () => switchTab('btn-prompt', 'sec-prompt'));
+        document.getElementById('btn-history').addEventListener('click', () => switchTab('btn-history', 'sec-history'));
 
-        // --- 3. ルールの読み込み・保存 ---
+        function switchTab(btnId, secId) {
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(btnId).classList.add('active');
+            document.getElementById(secId).classList.add('active');
+        }
+
+        // --- ルール設定 (settings/systemPrompt) ---
         const promptInput = document.getElementById('prompt-input');
         
-        // 現在のルールを監視
-        db.collection("settings").doc("systemPrompt").onSnapshot((doc) => {
-            if (doc.exists) promptInput.value = doc.data().text;
+        getDoc(doc(db, "settings", "systemPrompt")).then((docSnap) => {
+            if (docSnap.exists() && docSnap.data().prompt) {
+                promptInput.value = docSnap.data().prompt;
+            }
         });
 
-        // ルール更新＆履歴保存
         document.getElementById('save-prompt-btn').addEventListener('click', async () => {
-            const newText = promptInput.value;
-            const note = document.getElementById('version-note').value || "メモなし";
-            
-            // 現在のルールを更新
-            await db.collection("settings").doc("systemPrompt").set({ text: newText });
-            
-            // 履歴に追加
-            await db.collection("promptHistory").add({
-                text: newText,
-                note: note,
-                timestamp: firebase.firestore.FieldValue.serverTimestamp()
-            });
-            
-            document.getElementById('version-note').value = "";
-            alert('ルールを更新し、履歴に保存しました！');
+            const val = promptInput.value.trim();
+            if(!val) return alert("ルールを入力してください");
+            try {
+                await setDoc(doc(db, "settings", "systemPrompt"), { prompt: val, updatedAt: new Date() });
+                await addDoc(collection(db, "promptHistory"), { prompt: val, createdAt: new Date() });
+                alert("ルールを保存・反映しました！");
+            } catch (e) { alert("保存失敗: " + e.message); }
         });
 
-        // --- 4. 履歴リストの表示 ---
-        const historyList = document.getElementById('history-list');
-        db.collection("promptHistory").orderBy("timestamp", "desc").onSnapshot((snapshot) => {
+        // --- ルール履歴監視 (promptHistory) ---
+        const historyList = document.getElementById('prompt-history-list');
+        onSnapshot(query(collection(db, "promptHistory"), orderBy("createdAt", "desc"), limit(10)), (snapshot) => {
             historyList.innerHTML = "";
-            snapshot.forEach((doc) => {
-                const data = doc.data();
-                const date = data.timestamp ? data.timestamp.toDate().toLocaleString('ja-JP') : "保存中...";
-                
+            if (snapshot.empty) { historyList.innerHTML = "<li>履歴なし</li>"; return; }
+            snapshot.forEach(docSnap => {
+                const data = docSnap.data();
+                const date = data.createdAt ? data.createdAt.toDate().toLocaleString('ja-JP') : '最近';
                 const li = document.createElement('li');
-                li.className = "p-3 hover:bg-gray-50 flex justify-between items-center";
+                li.className = "history-item";
                 li.innerHTML = `
-                    <div>
-                        <p class="font-bold text-sm text-gray-800">${data.note}</p>
-                        <p class="text-xs text-gray-500">${date}</p>
+                    <div style="flex-grow:1; margin-right:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                        <span style="color:#88c0d0; margin-right:10px;">[${date}]</span>${data.prompt}
                     </div>
-                    <button onclick="restorePrompt('${doc.id}')" class="text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1 rounded">復元</button>
+                    <button class="restore-btn">復元</button>
                 `;
+                li.querySelector('.restore-btn').addEventListener('click', () => {
+                    promptInput.value = data.prompt;
+                    alert("テキストエリアに復元しました。「保存・全体更新」を押すと反映されます。");
+                });
                 historyList.appendChild(li);
             });
         });
 
-        // 復元機能
-        window.restorePrompt = async (docId) => {
-            if(!confirm("このバージョンに復元しますか？")) return;
-            const docRef = await db.collection("promptHistory").doc(docId).get();
-            const textToRestore = docRef.data().text;
-            
-            // ルールを復元
-            await db.collection("settings").doc("systemPrompt").set({ text: textToRestore });
-            // 「復元」という記録を履歴に追加
-            await db.collection("promptHistory").add({
-                text: textToRestore,
-                note: `[復元] ${docRef.data().note}`,
-                timestamp: firebase.firestore.FieldValue.serverTimestamp()
-            });
-        };
-
-        // --- 5. 会話ログの表示とカウント ---
-        const chatLogsTable = document.getElementById('chat-logs-table');
-        const totalChatsDisplay = document.getElementById('total-chats');
-
-        db.collection("chatLogs").orderBy("timestamp", "desc").limit(100).onSnapshot((snapshot) => {
-            chatLogsTable.innerHTML = "";
-            totalChatsDisplay.innerText = snapshot.size; // 簡易的に最近100件の数を表示（全件取得はコストがかかるため制限）
-
-            snapshot.forEach((doc) => {
-                const data = doc.data();
-                const date = data.timestamp ? data.timestamp.toDate().toLocaleString('ja-JP', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'}) : "-";
+        // --- トーク履歴監視 (light_chat_logs) ---
+        const logContainer = document.getElementById('log-container');
+        onSnapshot(query(collection(db, "light_chat_logs"), orderBy("timestamp", "desc"), limit(50)), (snapshot) => {
+            logContainer.innerHTML = "";
+            if (snapshot.empty) { logContainer.innerHTML = "履歴がありません。"; return; }
+            snapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                const date = data.timestamp ? data.timestamp.toDate() : new Date();
+                const timeStr = `${date.getMonth()+1}/${date.getDate()} ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
                 
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td class="p-3 text-xs text-gray-500 whitespace-nowrap">${date}</td>
-                    <td class="p-3 text-gray-800 max-w-xs truncate" title="${data.userText}">${data.hasImage ? '📷 ' : ''}${data.userText || '(画像のみ)'}</td>
-                    <td class="p-3 text-gray-600 max-w-md truncate" title="${data.aiText}">${data.aiText}</td>
-                `;
-                chatLogsTable.appendChild(tr);
+                const div = document.createElement('div');
+                div.className = "log-item";
+                const nameSpan = data.role === 'ai' ? `<span class="log-ai">✨ ライト</span>` : `<span class="log-user">👤 部員 (${data.userId})</span>`;
+                const imgBadge = data.hasImage ? `<span class="log-img-badge">画像あり</span>` : "";
+                
+                div.innerHTML = `<span class="log-time">[${timeStr}]</span> ${nameSpan} ${imgBadge} : ${data.text}`;
+                logContainer.appendChild(div);
             });
         });
     </script>
