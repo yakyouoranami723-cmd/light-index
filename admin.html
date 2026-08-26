@@ -3,152 +3,185 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ライト OS - 管理者ダッシュボード</title>
+    <title>ライト OS - クラウド管理パネル</title>
     <style>
-        body { background-color: #1a1a24; color: #eee; font-family: sans-serif; margin: 0; padding: 0; display: flex; height: 100vh; }
-        .sidebar { width: 220px; background-color: #0b0c10; padding: 20px; display: flex; flex-direction: column; gap: 10px; border-right: 1px solid #ff7eb3; }
-        .sidebar h2 { color: #ff7eb3; font-size: 16px; text-align: center; margin-bottom: 30px; }
-        .nav-btn { background: none; border: 1px solid #88c0d0; color: #88c0d0; padding: 10px; border-radius: 8px; cursor: pointer; transition: 0.2s; text-align: left; }
-        .nav-btn:hover, .nav-btn.active { background: #88c0d0; color: #000; font-weight: bold; }
+        body { background-color: #161823; color: #fff; font-family: 'Helvetica Neue', Arial, sans-serif; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .header { text-align: center; margin-bottom: 20px; }
+        .title { color: #ff7eb3; font-size: 24px; font-weight: bold; }
+        .panel { background: rgba(0, 0, 0, 0.5); border: 1px solid #ff7eb3; border-radius: 12px; padding: 20px; width: 90%; max-width: 800px; margin-bottom: 20px; box-shadow: 0 0 20px rgba(255, 126, 179, 0.2); }
         
-        .content { flex-grow: 1; padding: 30px; overflow-y: auto; }
-        .section { display: none; }
-        .section.active { display: block; }
+        .control-group { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
+        input[type="text"] { padding: 10px; border-radius: 8px; border: 1px solid #4facfe; background: #0b0c10; color: white; width: 250px; }
+        button { padding: 10px 15px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .btn-load { background: #4facfe; color: white; }
+        .btn-save { background: #ff7eb3; color: white; }
+        .btn-edit { background: #f1c40f; color: black; padding: 5px 10px; font-size: 12px; }
+        .btn-delete { background: #bf616a; color: white; padding: 5px 10px; font-size: 12px; }
         
-        h1 { font-size: 20px; border-bottom: 2px solid #ff7eb3; padding-bottom: 10px; margin-top: 0; }
-        
-        /* ルール設定用 */
-        textarea { width: 100%; padding: 15px; border-radius: 8px; background: #333; color: white; border: 1px solid #555; font-family: inherit; margin-bottom: 10px; box-sizing: border-box; }
-        .save-btn { background: #ff7eb3; color: #000; font-weight: bold; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; width: 100%; }
-        .history-list { list-style: none; padding: 0; margin-top: 20px; }
-        .history-item { background: rgba(255,255,255,0.05); padding: 10px; margin-bottom: 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #4facfe; font-size: 13px; }
-        .restore-btn { background: #4facfe; color: #000; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; }
-
-        /* チャット履歴用 */
-        .log-box { background: rgba(0,0,0,0.3); border-radius: 8px; padding: 15px; max-height: 600px; overflow-y: auto; font-size: 14px; line-height: 1.6; }
-        .log-item { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
-        .log-time { font-size: 11px; color: #888; margin-right: 10px; }
-        .log-user { color: #a3be8c; font-weight: bold; }
-        .log-ai { color: #b48ead; font-weight: bold; }
-        .log-img-badge { background: #eacb3b; color: #000; font-size: 10px; padding: 2px 5px; border-radius: 3px; margin-left: 5px; }
+        .section-title { color: #88c0d0; border-bottom: 1px dashed #88c0d0; padding-bottom: 5px; margin-top: 20px; margin-bottom: 10px; }
+        .list-item { display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.05); padding: 10px; margin-bottom: 5px; border-radius: 6px; }
+        .item-text { flex-grow: 1; margin-right: 15px; font-size: 14px; }
+        .action-btns { display: flex; gap: 5px; }
     </style>
 </head>
 <body>
 
-    <div class="sidebar">
-        <h2>✨ 管理者メニュー</h2>
-        <button class="nav-btn active" id="btn-prompt">📝 全体ルール設定</button>
-        <button class="nav-btn" id="btn-history">💬 トーク履歴閲覧</button>
+    <div class="header">
+        <div class="title">✨ ライト OS - 記憶管理センター</div>
+        <p style="color: #ccc; font-size: 14px;">個人の合言葉、または「shout_club_global_space」で検索してね。</p>
     </div>
 
-    <div class="content">
-        <!-- システムルール設定セクション -->
-        <div id="sec-prompt" class="section active">
-            <h1>システムルール（プロンプト）設定</h1>
-            <p style="font-size: 13px; color: #ccc;">生徒全員のライトに即時反映される性格やルールを編集します。</p>
-            <textarea id="prompt-input" rows="6" placeholder="あなたはライトです..."></textarea>
-            <button id="save-prompt-btn" class="save-btn">☁️ ルールを保存・全体更新</button>
+    <div class="control-group">
+        <input type="text" id="target-id" placeholder="合言葉 / ID を入力">
+        <button id="load-btn" class="btn-load">🔍 読み込み</button>
+        <button id="save-btn" class="btn-save" style="display: none;">💾 変更をクラウドに保存</button>
+    </div>
 
-            <h2 style="font-size: 16px; margin-top: 30px; color: #88c0d0;">📜 ルールの更新履歴</h2>
-            <ul class="history-list" id="prompt-history-list">
-                <li>履歴を読み込み中...</li>
-            </ul>
-        </div>
+    <div id="data-panel" class="panel" style="display: none;">
+        <h3 style="margin-top: 0; text-align: center; color: #a3be8c;">現在編集中のID: <span id="display-id">---</span></h3>
 
-        <!-- チャット履歴セクション -->
-        <div id="sec-history" class="section">
-            <h1>トーク履歴（リアルタイム）</h1>
-            <p style="font-size: 13px; color: #ccc;">部員がライトとどのような会話をしたか確認できます。</p>
-            <div class="log-box" id="log-container">
-                履歴を読み込み中...
-            </div>
-        </div>
+        <div class="section-title">🌍 部活共有知識 (Global Facts) ※IDが「shout_club_global_space」の時のみ有効</div>
+        <div id="list-global"></div>
+
+        <div class="section-title">👤 個人の記憶 (User Facts)</div>
+        <div id="list-facts"></div>
+
+        <div class="section-title">🧠 自己反省・ルール (Reflections)</div>
+        <div id="list-reflections"></div>
     </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, doc, getDoc, setDoc, collection, addDoc, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
+        // ライトと同じFirebase設定
         const firebaseConfig = {
             apiKey: "AIzaSyChocv7osIDAf9z4b1cVcab74b15Xzoudo",
             authDomain: "light-65413.firebaseapp.com",
-            projectId: "light-65413"
+            projectId: "light-65413",
+            storageBucket: "light-65413.firebasestorage.app",
+            messagingSenderId: "116819261632",
+            appId: "1:116819261632:web:9d9144aa125a55371d5525"
         };
+
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
 
-        // --- タブ切り替え ---
-        document.getElementById('btn-prompt').addEventListener('click', () => switchTab('btn-prompt', 'sec-prompt'));
-        document.getElementById('btn-history').addEventListener('click', () => switchTab('btn-history', 'sec-history'));
+        let currentData = {
+            globalFacts: [],
+            facts: [],
+            reflections: []
+        };
+        let currentId = "";
 
-        function switchTab(btnId, secId) {
-            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-            document.getElementById(btnId).classList.add('active');
-            document.getElementById(secId).classList.add('active');
+        const loadBtn = document.getElementById('load-btn');
+        const saveBtn = document.getElementById('save-btn');
+        const dataPanel = document.getElementById('data-panel');
+
+        function renderList(arrayName, containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = "";
+            
+            if (currentData[arrayName].length === 0) {
+                container.innerHTML = "<div style='color:#666; font-size:12px;'>データなし</div>";
+                return;
+            }
+
+            currentData[arrayName].forEach((text, index) => {
+                const div = document.createElement('div');
+                div.className = 'list-item';
+                
+                const span = document.createElement('span');
+                span.className = 'item-text';
+                span.textContent = text;
+                
+                const actions = document.createElement('div');
+                actions.className = 'action-btns';
+                
+                const editBtn = document.createElement('button');
+                editBtn.className = 'btn-edit';
+                editBtn.textContent = '✏️修正';
+                editBtn.onclick = () => {
+                    const newText = prompt("内容を修正してください:", text);
+                    if (newText !== null && newText.trim() !== "") {
+                        currentData[arrayName][index] = newText.trim();
+                        renderList(arrayName, containerId);
+                    }
+                };
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'btn-delete';
+                delBtn.textContent = '🗑️削除';
+                delBtn.onclick = () => {
+                    if (confirm("本当に削除しますか？")) {
+                        currentData[arrayName].splice(index, 1);
+                        renderList(arrayName, containerId);
+                    }
+                };
+
+                actions.appendChild(editBtn);
+                actions.appendChild(delBtn);
+                div.appendChild(span);
+                div.appendChild(actions);
+                container.appendChild(div);
+            });
         }
 
-        // --- ルール設定 (settings/systemPrompt) ---
-        const promptInput = document.getElementById('prompt-input');
-        
-        getDoc(doc(db, "settings", "systemPrompt")).then((docSnap) => {
-            if (docSnap.exists() && docSnap.data().prompt) {
-                promptInput.value = docSnap.data().prompt;
+        function updateUI() {
+            document.getElementById('display-id').textContent = currentId;
+            renderList('globalFacts', 'list-global');
+            renderList('facts', 'list-facts');
+            renderList('reflections', 'list-reflections');
+            dataPanel.style.display = 'block';
+            saveBtn.style.display = 'inline-block';
+        }
+
+        loadBtn.addEventListener('click', async () => {
+            const inputId = document.getElementById('target-id').value.trim();
+            if (!inputId) { alert("IDを入力してね！"); return; }
+            currentId = inputId;
+            loadBtn.textContent = "⏳ 読み込み中...";
+            
+            try {
+                const docSnap = await getDoc(doc(db, "light_memories", currentId));
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    currentData.globalFacts = data.globalFacts || [];
+                    currentData.facts = data.facts || [];
+                    currentData.reflections = data.reflections || [];
+                } else {
+                    currentData = { globalFacts: [], facts: [], reflections: [] };
+                    alert("新規データとして扱います（まだ保存されていません）");
+                }
+                updateUI();
+            } catch (e) {
+                console.error(e);
+                alert("読み込みエラー！");
+            } finally {
+                loadBtn.textContent = "🔍 読み込み";
             }
         });
 
-        document.getElementById('save-prompt-btn').addEventListener('click', async () => {
-            const val = promptInput.value.trim();
-            if(!val) return alert("ルールを入力してください");
+        saveBtn.addEventListener('click', async () => {
+            saveBtn.textContent = "⏳ 保存中...";
             try {
-                await setDoc(doc(db, "settings", "systemPrompt"), { prompt: val, updatedAt: new Date() });
-                await addDoc(collection(db, "promptHistory"), { prompt: val, createdAt: new Date() });
-                alert("ルールを保存・反映しました！");
-            } catch (e) { alert("保存失敗: " + e.message); }
-        });
+                const payload = { updatedAt: new Date() };
+                if (currentId === "shout_club_global_space") {
+                    payload.globalFacts = currentData.globalFacts;
+                } else {
+                    payload.facts = currentData.facts;
+                    payload.reflections = currentData.reflections;
+                    // ※個人の場合に誤ってglobalが上書きされないように制御
+                }
 
-        // --- ルール履歴監視 (promptHistory) ---
-        const historyList = document.getElementById('prompt-history-list');
-        onSnapshot(query(collection(db, "promptHistory"), orderBy("createdAt", "desc"), limit(10)), (snapshot) => {
-            historyList.innerHTML = "";
-            if (snapshot.empty) { historyList.innerHTML = "<li>履歴なし</li>"; return; }
-            snapshot.forEach(docSnap => {
-                const data = docSnap.data();
-                const date = data.createdAt ? data.createdAt.toDate().toLocaleString('ja-JP') : '最近';
-                const li = document.createElement('li');
-                li.className = "history-item";
-                li.innerHTML = `
-                    <div style="flex-grow:1; margin-right:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                        <span style="color:#88c0d0; margin-right:10px;">[${date}]</span>${data.prompt}
-                    </div>
-                    <button class="restore-btn">復元</button>
-                `;
-                li.querySelector('.restore-btn').addEventListener('click', () => {
-                    promptInput.value = data.prompt;
-                    alert("テキストエリアに復元しました。「保存・全体更新」を押すと反映されます。");
-                });
-                historyList.appendChild(li);
-            });
-        });
-
-        // --- トーク履歴監視 (light_chat_logs) ---
-        const logContainer = document.getElementById('log-container');
-        onSnapshot(query(collection(db, "light_chat_logs"), orderBy("timestamp", "desc"), limit(50)), (snapshot) => {
-            logContainer.innerHTML = "";
-            if (snapshot.empty) { logContainer.innerHTML = "履歴がありません。"; return; }
-            snapshot.forEach((docSnap) => {
-                const data = docSnap.data();
-                const date = data.timestamp ? data.timestamp.toDate() : new Date();
-                const timeStr = `${date.getMonth()+1}/${date.getDate()} ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
-                
-                const div = document.createElement('div');
-                div.className = "log-item";
-                const nameSpan = data.role === 'ai' ? `<span class="log-ai">✨ ライト</span>` : `<span class="log-user">👤 部員 (${data.userId})</span>`;
-                const imgBadge = data.hasImage ? `<span class="log-img-badge">画像あり</span>` : "";
-                
-                div.innerHTML = `<span class="log-time">[${timeStr}]</span> ${nameSpan} ${imgBadge} : ${data.text}`;
-                logContainer.appendChild(div);
-            });
+                await setDoc(doc(db, "light_memories", currentId), payload, { merge: true });
+                alert("クラウドに保存完了しました！");
+            } catch (e) {
+                console.error(e);
+                alert("保存エラー！");
+            } finally {
+                saveBtn.textContent = "💾 変更をクラウドに保存";
+            }
         });
     </script>
 </body>
